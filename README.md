@@ -2,7 +2,7 @@
 
 Repo này là nơi **sinh viên môn Kỹ Thuật Phần Mềm Ứng Dụng (KTPMUD)** nộp
 bài đồ án cuối khóa theo case study đã chọn trong
-[Ngân hàng Case Study](https://fossbk-spec.github.io/ktpmud-book/do_an_mon_hoc).
+[Ngân hàng Case Study](https://fossbk-spec.github.io/ktpmud-book/do_an_mon_hoc)
 
 - **Đề bài, kịch bản, rubric:** xem tại
   [ktpmud-book](https://fossbk-spec.github.io/ktpmud-book/) — repo này
