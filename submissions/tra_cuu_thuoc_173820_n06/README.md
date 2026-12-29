@@ -393,8 +393,8 @@ submissions/tra_cuu_thuoc_173820_n06/
 
 | Mã thành viên | Đóng góp |
 |---|---|
-| `173820_n06_tv1` | Frontend, giao diện, slide bảo vệ |
-| `173820_n06_tv2` | Backend, dữ liệu, OCR, phân tích và một phần frontend |
+| `173820_n06_tv01` | Frontend, giao diện, slide bảo vệ |
+| `173820_n06_tv02` | Backend, dữ liệu, OCR, phân tích và một phần frontend |
 | Cả nhóm | Phân tích yêu cầu, tích hợp, kiểm thử và báo cáo |
 
 [Bảng phân công và đóng góp](CONTRIBUTIONS.md).
