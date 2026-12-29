@@ -389,7 +389,7 @@ submissions/tra_cuu_thuoc_173820_n06/
         └── vite.config.ts
 ```
 
-## 6. Nhóm và tiến độ
+## 6. Nhóm & tuân thủ
 
 | Mã thành viên | Đóng góp |
 |---|---|
@@ -398,6 +398,10 @@ submissions/tra_cuu_thuoc_173820_n06/
 | Cả nhóm | Phân tích yêu cầu, tích hợp, kiểm thử và báo cáo |
 
 [Bảng phân công và đóng góp](CONTRIBUTIONS.md).
+
+Nhóm tuân thủ nguyên tắc Zero PII/PHI: hồ sơ công khai chỉ dùng mã thành viên và dữ liệu tổng hợp hoặc ẩn danh; không commit `.env`, API key, mật khẩu hay dữ liệu cá nhân. Thông tin cá nhân chỉ nằm trong hồ sơ riêng nộp MS Teams và Google Drive.
+
+## 7. Hướng phát triển Tuần 11–15
 
 | Thời điểm | Công việc |
 |---|---|
@@ -411,7 +415,7 @@ submissions/tra_cuu_thuoc_173820_n06/
 
 Hướng phát triển: cải thiện OCR và khả năng phát hiện dữ liệu thiếu, retest FE12, tối ưu tốc độ/dark mode, xác thực tài khoản và lưu trữ bền vững, mở rộng kiểm thử và rà soát bảo mật.
 
-## 7. Tài liệu và minh chứng
+## 8. Tài liệu và minh chứng
 
 | Hạng mục | Tài liệu |
 |---|---|
@@ -427,5 +431,3 @@ Hướng phát triển: cải thiện OCR và khả năng phát hiện dữ li�
 | Phản biện | [PHAN_BIEN](PHAN_BIEN.md) |
 | Slide | [slides/](slides/) |
 | Bộ chuẩn 29/12/2026 | [Tài liệu bổ sung](report/BO_SUNG_CHUAN_2026-12-29.md) · [Tiêu chí chấp nhận](report/architecture/Acceptance_Criteria_v1_1.md) · [Bảo mật/API](report/SECURITY_API_SUPPLEMENT.md) · [Mẫu CI](report/evidence/ci/ci-thamthuoc.example.yml) |
-
-Hồ sơ công khai dùng mã thành viên và dữ liệu tổng hợp/ẩn danh; thông tin cá nhân nằm trong hồ sơ riêng nộp MS Teams và Google Drive.
