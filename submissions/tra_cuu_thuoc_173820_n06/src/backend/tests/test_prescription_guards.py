@@ -33,6 +33,8 @@ ONE_MEDICINE = {
 
 def _stub(monkeypatch, extraction_replies):
     """Lô hiệu chỉnh trả {} (không sửa gì); lời gọi trích xuất lần lượt trả extraction_replies."""
+    # Explicitly test the local Ollama branch, not the cloud Groq default.
+    monkeypatch.setenv("CLOUD_DEPLOY", "0")
     replies = list(extraction_replies)
 
     def fake_chat(prompt, timeout=180):
@@ -45,7 +47,7 @@ def _stub(monkeypatch, extraction_replies):
 
 def test_invalid_json_after_retry_does_not_crash(monkeypatch):
     _stub(monkeypatch, ["không phải json", "vẫn không phải json"])
-    result = pp.parse_prescription_text(OCR_TEXT)
+    result = pp.parse_prescription_text(OCR_TEXT, llm_mode="on")
     assert result["extraction_failed"] is True
     assert result["needs_review"] is True
     assert result["medicines"] == []
@@ -54,14 +56,14 @@ def test_invalid_json_after_retry_does_not_crash(monkeypatch):
 
 def test_invalid_json_then_valid_is_retried(monkeypatch):
     _stub(monkeypatch, ["rác", json.dumps(ONE_MEDICINE)])
-    result = pp.parse_prescription_text(OCR_TEXT)
+    result = pp.parse_prescription_text(OCR_TEXT, llm_mode="on")
     assert result["extraction_failed"] is False
     assert len(result["medicines"]) == 1
 
 
 def test_missing_medicines_are_flagged(monkeypatch):
     _stub(monkeypatch, [json.dumps(ONE_MEDICINE)])
-    result = pp.parse_prescription_text(OCR_TEXT)
+    result = pp.parse_prescription_text(OCR_TEXT, llm_mode="on")
     assert len(result["medicines"]) == 1
     assert result["needs_review"] is True
     assert any("mục đánh số" in w for w in result["warnings"])

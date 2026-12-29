@@ -116,12 +116,14 @@ def get_search_history(
             text("""
                 SELECT id, keyword, search_type, result_summary, created_at
                 FROM search_histories
+                WHERE owner_id = :owner
                 ORDER BY created_at DESC, id DESC
                 LIMIT :limit OFFSET :skip
             """),
             {
                 "limit": limit,
                 "skip": skip,
+                "owner": db.info["owner_id"],
             },
         ).mappings().all()
 
@@ -148,8 +150,8 @@ def delete_search_history(
 ):
     try:
         result = db.execute(
-            text("DELETE FROM search_histories WHERE id = :id"),
-            {"id": history_id},
+            text("DELETE FROM search_histories WHERE id = :id AND owner_id = :owner"),
+            {"id": history_id, "owner": db.info["owner_id"]},
         )
         db.commit()
     except SQLAlchemyError as error:
@@ -256,19 +258,20 @@ def get_medicines(
             db.execute(
                 text("""
                     INSERT INTO search_histories (
-                        keyword,
+                        owner_id, client_ip, keyword,
                         search_type,
                         result_summary,
                         created_at
                     )
                     VALUES (
-                        :keyword,
+                        :owner, :ip, :keyword,
                         :search_type,
                         :result_summary,
                         CURRENT_TIMESTAMP
                     )
                 """),
                 {
+                    "owner": db.info["owner_id"], "ip": db.info["client_ip"],
                     "keyword": search_name,
                     "search_type": "text_search",
                     "result_summary": f"Tìm thấy {len(medicines)} kết quả",

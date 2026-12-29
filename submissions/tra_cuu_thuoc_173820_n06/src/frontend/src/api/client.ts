@@ -5,12 +5,24 @@ export const api = axios.create({
   timeout: 120000,
 })
 
+api.interceptors.request.use(config => {
+  let token = localStorage.getItem('thamthuoc-session-v1')
+  if (!token || !/^[0-9a-f]{64}$/.test(token)) {
+    token = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join('')
+    localStorage.setItem('thamthuoc-session-v1', token)
+  }
+  config.headers.set('X-Client-Token', token)
+  return config
+})
+
 api.interceptors.response.use(
   response => response,
   error => {
     const status = error?.response?.status
     if (!error?.response) {
       error.userMessage = 'Không thể kết nối đến dịch vụ. Vui lòng kiểm tra kết nối và thử lại.'
+    } else if (status === 401) {
+      error.userMessage = 'Phiên truy cập không hợp lệ. Vui lòng tải lại trang.'
     } else if (status === 404) {
       error.userMessage = 'Không tìm thấy thông tin cần tìm.'
     } else if (status === 422) {

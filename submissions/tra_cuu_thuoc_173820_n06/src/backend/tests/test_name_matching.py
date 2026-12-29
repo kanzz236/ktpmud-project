@@ -73,15 +73,19 @@ def db():
     session.close()
 
 
-def test_misspelled_name_matches_when_ingredient_and_strength_agree(db):
+def test_misspelled_name_requires_confirmation_even_when_ingredient_and_strength_agree(db):
     from services.medicine_matching_service import match_medicine
 
     result = match_medicine(db, {
         "prescription_name": "Mericin", "brand_name": None,
         "active_ingredient": "Hoatchatx", "strength": "500mg", "dosage_form": None,
     })
-    assert result["match_status"] == "matched"
-    assert result["matched_medicine"]["id"] == 1
+    # A fuzzy OCR name may suggest a product, but must not auto-confirm it.
+    assert result["match_status"] == "needs_review"
+    assert result["matched_medicine"] is None
+    assert result["identity_strength_verified"] is False
+    assert result["candidates"][0]["medicine"]["id"] == 1
+    assert result["candidates"][0]["name_fuzzy"] is True
     assert any("gần giống" in note for note in result["match_notes"])
 
 

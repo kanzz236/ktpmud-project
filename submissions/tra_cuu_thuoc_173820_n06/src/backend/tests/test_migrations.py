@@ -18,6 +18,8 @@ def test_migration_adds_columns_keeps_data_and_backs_up(tmp_path):
     result = run_migrations(db)
 
     assert set(result["applied"]) == {
+        "image_processing_histories.owner_id",
+        "image_processing_histories.client_ip",
         "image_processing_histories.profile_id",
         "image_processing_histories.prescription_date",
         "image_processing_histories.image_sha256",

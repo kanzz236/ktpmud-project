@@ -1,10 +1,12 @@
 import os
+import io
 import json
 import hashlib
 import time
 import traceback
 import uuid
 from pathlib import Path
+from PIL import Image, UnidentifiedImageError
 
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, Body
 from fastapi.responses import FileResponse
@@ -111,7 +113,7 @@ def read_image_upload(file):
         )
 
 
-def validate_image_bytes(image_bytes):
+def validate_image_bytes(image_bytes, declared_content_type=None):
     if not image_bytes:
         raise HTTPException(status_code=400, detail="File ảnh rỗng.")
     if len(image_bytes) > MAX_IMAGE_BYTES:
@@ -119,6 +121,17 @@ def validate_image_bytes(image_bytes):
             status_code=413,
             detail="Ảnh vượt quá giới hạn 15 MB.",
         )
+
+    # Verify image contents before storage and OCR.
+    allowed_formats = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as image:
+            actual_type = allowed_formats.get(image.format)
+            if not actual_type or (declared_content_type and actual_type != declared_content_type.lower()):
+                raise HTTPException(status_code=400, detail="Nội dung ảnh không khớp định dạng JPG, PNG hoặc WEBP.")
+            image.verify()
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(status_code=400, detail="Tệp ảnh không hợp lệ hoặc bị hỏng.") from None
 
 
 # =========================================================
@@ -180,7 +193,7 @@ async def scan_prescription(
         # Đọc ảnh tải lên
         image_bytes = await file.read(MAX_IMAGE_BYTES + 1)
 
-        validate_image_bytes(image_bytes)
+        await run_in_threadpool(validate_image_bytes, image_bytes, content_type)
 
         image_sha256 = hashlib.sha256(image_bytes).hexdigest()
 
@@ -318,7 +331,7 @@ async def identify_medicine_by_image(
     try:
         image_bytes = await file.read(MAX_IMAGE_BYTES + 1)
 
-        validate_image_bytes(image_bytes)
+        await run_in_threadpool(validate_image_bytes, image_bytes, content_type)
 
         image_path = save_uploaded_image(
             image_bytes,
@@ -414,9 +427,7 @@ def get_image_processing_history(
     query = db.query(ImageProcessingHistory)
 
     if operation_type:
-        query = query.filter(
-            ImageProcessingHistory.operation_type == operation_type
-        )
+        query = query.filter(ImageProcessingHistory.operation_type.in_(["prescription_ocr", "prescription_manual"]) if operation_type == "prescriptions" else ImageProcessingHistory.operation_type == operation_type)
 
     total = query.count()
 
@@ -649,7 +660,7 @@ def run_cross_prescription_check(db, history_ids, explain=True):
             "operation_type": item.operation_type,
         }
         for item in ordered_records
-        if item.operation_type != "prescription_ocr"
+        if item.operation_type not in ("prescription_ocr", "prescription_manual")
     ]
 
     if invalid_records:
@@ -934,3 +945,33 @@ def run_cross_prescription_check(db, history_ids, explain=True):
 
         "scope": "cross_prescription_only",
     }
+
+@router.post('/history/{history_id}/disease-hint')
+def disease_hint(history_id: int, db: Session = Depends(get_db)):
+    from services.disease_hint_service import suggest_indications
+    from database.models import Medicine
+
+    item = db.query(ImageProcessingHistory).filter(ImageProcessingHistory.id == history_id).first()
+    if not item or item.operation_type not in ('prescription_ocr', 'prescription_manual'):
+        raise HTTPException(404, 'Không tìm thấy đơn thuốc.')
+    try:
+        data = json.loads(item.result_text or '{}')
+    except (ValueError, TypeError):
+        raise HTTPException(422, 'Dữ liệu đơn thuốc không hợp lệ.')
+    evidence = []
+    for match in data.get('medicine_matching') or []:
+        if (match.get('status_summary') or {}).get('ingredient') != 'verified' or match.get('match_status') != 'matched':
+            continue
+        names = sorted({i['name'] for i in (match.get('ingredient_resolution') or {}).get('ingredients', []) if i.get('confidence') == 'verified' and i.get('name')})
+        product_id = (match.get('matched_medicine') or {}).get('id')
+        if not names or not product_id:
+            continue
+        product = db.get(Medicine, product_id)
+        if product and product.indication and product.indication.strip():
+            evidence.append((' / '.join(names)[:180], product.indication.strip()[:350]))
+    if not evidence:
+        return {'hint': 'Chưa đủ dữ liệu chỉ định của thuốc đã đối chiếu để gợi ý bệnh lý.'}
+    try:
+        return {'hint': suggest_indications(tuple(sorted(set(evidence)))[:8])}
+    except Exception:
+        raise HTTPException(503, 'AI chưa thể tạo gợi ý. Vui lòng thử lại sau.')

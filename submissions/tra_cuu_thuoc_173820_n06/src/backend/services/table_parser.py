@@ -254,7 +254,7 @@ _DATE_SLASH = re.compile(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b")
 def extract_prescription_date(text: str) -> str | None:
     """Ngày kê đơn (ISO yyyy-mm-dd) nếu đọc được đủ ngày/tháng/năm; lấy ngày cuối cùng trong đơn."""
     key = fold(text or "")
-    found = _DATE_VN.findall(key) or _DATE_SLASH.findall(key)
+    found = _DATE_VN.findall(key) or _DATE_SLASH.findall(text or "")
     for day, month, year in reversed(found):
         try:
             import datetime

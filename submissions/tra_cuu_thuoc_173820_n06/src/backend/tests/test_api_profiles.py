@@ -1,25 +1,5 @@
 """Kiểm thử API hồ sơ bằng FastAPI TestClient trên CSDL tạm (cần fastapi, sqlalchemy, httpx)."""
-import importlib
-import sys
-
-import pytest
-
-pytest.importorskip("fastapi")
-pytest.importorskip("sqlalchemy")
-pytest.importorskip("httpx")
-
-
-@pytest.fixture()
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("SQLITE_DB_PATH", str(tmp_path / "test.db"))
-    monkeypatch.delenv("REQUIRE_EXISTING_DB", raising=False)
-    monkeypatch.delenv("DATABASE_URL", raising=False)
-    for name in [m for m in sys.modules if m in ("main",) or m.startswith(("database", "api."))]:
-        del sys.modules[name]
-    from fastapi.testclient import TestClient
-
-    main = importlib.import_module("main")
-    return TestClient(main.app)
+# Use the shared isolated app and authenticated client from conftest.py.
 
 
 def test_profile_lifecycle(client):

@@ -8,7 +8,13 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true },
-      '/medicines': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      '/medicines': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        bypass(req) {
+          if (req.method === 'GET' && req.headers.accept?.includes('text/html') && req.url?.split('?')[0] === '/medicines') return '/index.html'
+        },
+      },
       '/health': { target: 'http://127.0.0.1:8000', changeOrigin: true },
     },
   },

@@ -122,6 +122,8 @@ class MedicineIngredient(Base):
 
 class SearchHistory(Base):
     __tablename__ = "search_histories"
+    owner_id = Column(String(64), nullable=True)
+    client_ip = Column(String(64), nullable=True)
 
     id = Column(Integer, primary_key=True, index=True)
     keyword = Column(String(255), nullable=True)
@@ -135,6 +137,8 @@ class SearchHistory(Base):
 
 class ImageProcessingHistory(Base):
     __tablename__ = "image_processing_histories"
+    owner_id = Column(String(64), nullable=True)
+    client_ip = Column(String(64), nullable=True)
 
     id = Column(
         Integer,
@@ -166,6 +170,8 @@ class Profile(Base):
     """Hồ sơ người dùng thuốc: nhóm các đơn thuốc của cùng một người."""
 
     __tablename__ = "profiles"
+    owner_id = Column(String(64), nullable=True)
+    client_ip = Column(String(64), nullable=True)
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     name = Column(String(120), nullable=False)

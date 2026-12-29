@@ -11,11 +11,13 @@ from pathlib import Path
 
 # (bảng, cột, kiểu)
 ADDED_COLUMNS = [
+    *((table, column, "VARCHAR(64)") for table in ("search_histories", "image_processing_histories", "profiles") for column in ("owner_id", "client_ip")),
     ("image_processing_histories", "profile_id", "INTEGER"),
     ("image_processing_histories", "prescription_date", "VARCHAR(10)"),
     ("image_processing_histories", "image_sha256", "VARCHAR(64)"),
 ]
 INDEXES = [
+    *((f"ix_{table}_owner_id", table, "owner_id") for table in ("search_histories", "image_processing_histories", "profiles")),
     ("ix_image_processing_histories_profile_id", "image_processing_histories", "profile_id"),
     ("ix_image_processing_histories_image_sha256", "image_processing_histories", "image_sha256"),
 ]

@@ -797,8 +797,8 @@ def _match_core(db, prescription_medicine, catalog=None, trust_unique_name=False
         and bool(best["medicine"].get("active_ingredients"))
         and not any(c is not best and not c["medicine"].get("strength") and not c["ingredient_conflict"] and not c["form_conflict"] for c in direct))
     primary = _name_base(brand_name or prescription_name)
-    generic_only = bool(primary and (primary in known_ingredients or explicit_aliases(primary)))
-    if not generic_only and (name_strength_confirmed or exact_unique):
+    generic_only = bool(primary and (primary in known_ingredients or explicit_aliases(primary) or primary in {"multivitamin", "multi vitamin", "vitamin tong hop"}))
+    if wanted_strength and best["strength_match"] and not generic_only and (name_strength_confirmed or exact_unique):
         status = "matched"
         if name_strength_confirmed:
             notes.append(
@@ -1061,6 +1061,8 @@ def resolve_ingredients(prescription_medicine, match_result, catalog):
             )
 
             if keys:
+                if base in {"multivitamin", "multi vitamin", "vitamin tong hop"}:
+                    confidence = "provisional"
                 if confidence == "provisional":
                     notes.append(
                         "Hoạt chất lấy từ liên kết thuốc - hoạt chất nhập từ dữ liệu crawl "
