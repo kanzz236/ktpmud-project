@@ -4,8 +4,9 @@
 |---|---|
 | Đề tài | CS-10 — Hệ thống hỗ trợ tra cứu thuốc và phân tích đơn thuốc |
 | Nhóm | 173820_n06 |
-| Ngày cập nhật | 16/12/2026 |
-| Phạm vi khai báo | AI tích hợp trong sản phẩm và AI hỗ trợ quá trình phát triển |
+| Ngày cập nhật | 29/12/2026 (bổ sung theo chuẩn Đạt / Xuất sắc) |
+| Phạm vi khai báo | AI tích hợp trong sản phẩm và AI hỗ trợ quá trình phát triển, kiểm thử, hoàn thiện hồ sơ |
+| PR | [PR #60](https://github.com/fossbk-spec/ktpmud-project/pull/60) |
 
 ## 1. AI tích hợp trong sản phẩm
 
@@ -53,6 +54,20 @@ flowchart TD
 | Gợi ý chỉ định thuốc | [disease_hint_service.py](src/backend/services/disease_hint_service.py), [api/ocr.py](src/backend/api/ocr.py) |
 | OCR cục bộ và Ollama | [local_ocr_service.py](src/backend/services/local_ocr_service.py), [ai_service.py](src/backend/services/ai_service.py) |
 
+### 1.3. Dữ liệu, giới hạn lời gọi, chi phí và xử lý lỗi
+
+| Nội dung | Cách triển khai và giới hạn |
+|---|---|
+| Dữ liệu gửi cho AI | OCR/bao bì gửi ảnh đầu vào tới Groq; gợi ý chỉ định gửi dữ liệu hoạt chất đã xác minh và chỉ định đối chiếu từ danh mục. Chỉ dùng ảnh giả hoặc đã ẩn danh khi kiểm thử/demo; không đưa dữ liệu cá nhân thật vào prompt. |
+| Giới hạn OCR | `GROQ_TIMEOUT` mặc định 90 giây (timeout đọc phản hồi; timeout kết nối 10 giây); `GROQ_MAX_COMPLETION_TOKENS` mặc định trong adapter là 8192, cấu hình mẫu README đặt 4096. Đây là giới hạn cấu hình, không phải số token thực tế đã sử dụng. |
+| Giới hạn gợi ý chỉ định | Tối đa 3 nhóm chỉ định, 256 completion tokens, timeout kết nối/đọc 10/35 giây; chỉ gọi theo yêu cầu. |
+| Chi phí và hạn mức | Phụ thuộc gói, model, quota Groq thực tế. Chưa đo số token, chi phí hoặc số lời gọi trên một tập ảnh đại diện; không khẳng định miễn phí hoặc không giới hạn. Cache ảnh và cache gợi ý giúp tránh gọi lại khi có kết quả phù hợp. |
+| Khi AI lỗi/hết quota | Cloud chọn Groq khi `CLOUD_DEPLOY=1`; lỗi provider, thiếu khóa hoặc timeout được xử lý bằng thông báo lỗi, không bịa đầu ra. Người dùng có thể thử lại sau hoặc nhập đơn thủ công. Không khẳng định cloud tự chuyển sang PaddleOCR. |
+| Chạy local | Khi cấu hình đủ dependency, chế độ `off` dùng PaddleOCR + luật; chế độ `fallback` thử Groq khi kết quả local yếu hoặc không trích được thuốc. Nếu Groq fallback lỗi, giữ kết quả local và cảnh báo. |
+| Giảm rủi ro | Không dùng AI làm nguồn tương tác thuốc; hậu xử lý, đối chiếu SQLite và bước xác nhận người dùng vẫn cần thiết. Không chẩn đoán, không tự kê đơn. |
+
+Minh chứng cấu hình: [README](README.md), [groq_vision_service.py](src/backend/services/groq_vision_service.py), [processing_mode.py](src/backend/services/processing_mode.py), [ocr_service.py](src/backend/services/ocr_service.py), [disease_hint_service.py](src/backend/services/disease_hint_service.py), [image_cache_service.py](src/backend/services/image_cache_service.py).
+
 ## 2. AI hỗ trợ phát triển sản phẩm (SDLC)
 
 Nhóm sử dụng ChatGPT (OpenAI; mô hình/phiên bản thay đổi theo phiên, không có nhật ký phiên bản đầy đủ) ở nhiều công đoạn, bao gồm đề xuất giải pháp, sinh và chỉnh sửa trực tiếp mã nguồn, không chỉ tra cứu kiến thức. Các nội dung do AI hỗ trợ được đưa vào bài nộp sau khi nhóm lựa chọn, sửa đổi hoặc kiểm tra theo phạm vi có thể thực hiện.
@@ -85,7 +100,22 @@ Mã thành viên dùng trong bản công khai: TV01 phụ trách frontend, slide
 | ChatGPT — OpenAI | TV01, TV02 / 11–12/2026 | Soạn/chỉnh tài liệu, báo cáo, slide, hướng dẫn Git/GitHub, README. Yêu cầu giữ định dạng gốc, đối chiếu nội dung với mã và số liệu thật. | Dùng tài liệu đã rà; loại thông tin mẫu, cá nhân và tuyên bố thiếu minh chứng khỏi bản công khai. Các câu chữ AI hỗ trợ không thay cho minh chứng. | Hai thành viên kiểm tra chức năng, nguồn, số liệu, trình bày, link và quyền truy cập. | TV01 chính: slide, nội dung UI; TV02: nội dung backend, dữ liệu; cả hai duyệt báo cáo. |
 | ChatGPT — OpenAI | TV02 chuẩn bị, cả nhóm rà soát / 16/12/2026 | Đối chiếu 10 câu bài kiểm tra 3 với hồ sơ SDLC, tạo bản dự thảo và bổ sung ADR/ERD/query plan; yêu cầu không bịa kết quả hoặc commit. | Dùng bản dự thảo Word/PDF được chỉnh sửa; điền SHA do nhóm cung cấp; giữ phần thiếu minh chứng ở trạng thái chưa xác minh. | Đối chiếu log, mã nguồn, PR, số liệu khảo sát, kiểm tra bố cục PDF; cần kiểm tra lại CI/link và xác nhận đóng góp trước khi nộp. | TV01, TV02 cùng chịu trách nhiệm cho nội dung nộp Teams. |
 
-**Lưu ý:** Các trách nhiệm được phân theo vai trò thành viên do nhóm xác nhận. Nhóm không lưu transcript đầy đủ của từng phiên AI; bảng này khai báo phạm vi, giai đoạn, cách chọn/sửa đầu ra và phương pháp kiểm chứng, gồm cả lỗi và phần chưa kiểm chứng.
+### 2.2. Bổ sung nhật ký hoàn thiện hồ sơ theo chuẩn 29/12/2026
+
+| Công cụ / thời điểm | Nhiệm vụ và mô tả prompt | Đầu ra được sử dụng / sửa đổi | Cách kiểm chứng và trách nhiệm |
+|---|---|---|---|
+| ChatGPT — OpenAI, phiên bản không lưu đầy đủ; 29/12/2026 | Gom các sơ đồ đã dùng vào một file Draw.io, mỗi sơ đồ một tab có số và tên; đối chiếu cấu trúc dự án. | Tạo file `173820_N06_so_do_ThamThuoc.drawio` gồm 31 tab; nhóm cung cấp [link chia sẻ](https://drive.google.com/file/d/1rMvmPPdYcgBykLbbSqpltTZYhwAthE3A/view?usp=sharing). | Kiểm tra cấu trúc XML; cần nhóm mở thử các tab, kiểm tra nội dung, độ đọc và quyền xem ẩn danh. TV02 phụ trách kiến trúc/backend, TV01 phụ trách luồng UI. |
+| ChatGPT — OpenAI; 29/12/2026 | Sửa báo cáo Word theo chuẩn mới, giữ font và heading; thêm bảng truy vết rút gọn, giới hạn, hướng dẫn demo, link sơ đồ. | Bản `173820_N06_report.docx` cập nhật; giữ kết quả kiểm thử/khảo sát đã có, không tạo số liệu mới. | Đối chiếu nội dung và bố cục tài liệu đã sửa; cả hai thành viên cần duyệt bản cuối và xuất lại PDF cùng phiên bản. |
+| ChatGPT — OpenAI; 29/12/2026 | Cập nhật README, checklist tự kiểm một trang và AI_USAGE theo yêu cầu mới. | Dùng bản cập nhật README, `173820_N06_checklist_tu_kiem.docx` và tài liệu này; trạng thái chưa kiểm tra không đánh dấu đạt. | Đối chiếu chuẩn thầy, các đường dẫn file và số liệu đã có; nhóm xác nhận link, CI, bản Teams/Drive và SHA thực tế sau push. TV02 chuẩn bị, cả hai duyệt. |
+
+### 2.3. Phân công, phần nhóm trực tiếp thực hiện và chịu trách nhiệm
+
+| Mã thành viên | Phạm vi chịu trách nhiệm |
+|---|---|
+| `173820_n06_tv01` (TV01) | Frontend, giao diện, slide; kiểm tra thao tác người dùng, lỗi giao diện, phối hợp kiểm thử và báo cáo. |
+| `173820_n06_tv02` (TV02) | Backend, dữ liệu, OCR/AI, tương tác thuốc, một phần frontend; kiểm tra API, bộ test, triển khai và phối hợp báo cáo. |
+
+Nhóm trực tiếp quyết định phạm vi sản phẩm, thao tác thử trên website, thực hiện lệnh cài đặt/chạy/kiểm thử trên máy, kiểm tra lỗi, cung cấp kết quả khảo sát thực tế (N = 24), thực hiện commit/push và lựa chọn tài liệu đưa vào bài nộp. Đây là các hoạt động thực hiện, thu thập và xác nhận minh chứng của nhóm; AI không thay thế phần này. Không có nhật ký đủ chi tiết để xác nhận toàn bộ file/module nào được viết hoàn toàn không dùng AI; không gán tỷ lệ mã hoặc nội dung do AI sinh khi không đo được. Xem [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
 
 ## 3. Kiểm chứng và đánh giá
 
@@ -93,7 +123,8 @@ Kết quả kiểm thử ngày 16/12/2026:
 
 | Hạng mục | Kết quả đã ghi nhận |
 |---|---|
-| Backend | 99/99 lượt pytest đạt sau sửa lỗi; line coverage 60,8%. |
+| Backend | 99/99 lượt pytest đạt sau sửa lỗi; coverage ghi nhận 60,8% trong đợt kiểm thử nền (không phải số đo mới tại SHA cuối). |
+| Backend — kiểm thử bảo mật bổ sung | 103/103 lượt đạt trên bản sao đã vá (99 ca nền + 4 ca bổ sung), 1,69 giây; chưa xác nhận tích hợp và đo lại coverage tại SHA cuối. |
 | Frontend | 14/15 ca đạt; còn lỗi FE12: giữ kết quả kiểm tra nhanh cũ sau khi xóa thuốc. |
 | OCR/trích xuất tên thuốc | 4 ảnh khác nhau, đúng 9/13 tên thuốc (recall 69,2%); precision 81,8%, F1 75,0%. |
 
@@ -112,6 +143,23 @@ Kết quả kiểm thử ngày 16/12/2026:
 - [Kết quả OCR](report/evidence/ocr/OCR_Evaluation.md), [dữ liệu đánh giá](report/evidence/ocr/ocr_cases.csv).
 - [Báo cáo kiểm thử frontend](report/evidence/frontend/TEST_REPORT_FRONTEND.md).
 
+### 3.1. Ba lỗi/hạn chế cụ thể của đầu ra AI và cách xử lý
+
+| Lỗi đã phát hiện | Cách phát hiện, chỉnh sửa hoặc giảm thiểu | Kết quả / minh chứng |
+|---|---|---|
+| Mã parser ngày kê được AI hỗ trợ chưa đọc đúng `29/02/2024` và `01-12-2026`. | Pytest phát hiện 2 ca UT04 thất bại; chỉnh quy tắc nhận diện ngày để xử lý các định dạng và kiểm tra lại cả bộ test. | Trước sửa 97/99 đạt; sau sửa 99/99 đạt. [Log trước](report/evidence/backend/pytest_before.txt), [bản vá](report/evidence/backend/fix_date_parser.patch), [log sau](report/evidence/backend/pytest_after.txt). |
+| Mã giao diện có AI hỗ trợ còn tham chiếu biến `filter` đã bỏ và import `BottleWine` không có trong phiên bản lucide-react. | TypeScript báo TS2552 và TS2305 khi build; loại tham chiếu bộ lọc cũ và thay import icon không tương thích trong quá trình sửa UI. | Lỗi được ghi nhận từ terminal của nhóm; chưa lưu riêng log build sau sửa của hai lỗi này trong PR. [App.tsx](src/frontend/src/App.tsx), [package.json](src/frontend/package.json). Không dùng dẫn chứng này để khẳng định toàn bộ frontend đã đạt. |
+| OCR/AI đọc thừa hoặc thiếu dòng thuốc; không thể coi đầu ra là danh mục đã xác minh. | So sánh thủ công 4 ảnh khác nhau với kết quả; RX03 xuất hiện dòng thuốc lặp, RX04 chỉ trích 1/4 thuốc. Giữ trạng thái cần xác minh, cho phép sửa/xóa/thêm thuốc, phân tích lại; không dùng thuốc chưa xác minh để kết luận tương tác. | Trên tập mẫu nhỏ: đúng 9/13 tên thuốc; recall 69,2%, precision 81,8%, F1 75,0%. [Đánh giá OCR](report/evidence/ocr/OCR_Evaluation.md), [RX03](report/evidence/ocr/RX03_result.txt), [RX04](report/evidence/ocr/RX04_result.txt). Chưa có kết quả đo cải thiện sau khi thay đổi thuật toán. |
+
+### 3.2. Đối chiếu khai báo với PR và lịch sử commit
+
+| Phạm vi AI hỗ trợ | Mốc commit / tài liệu đối chiếu |
+|---|---|
+| Kiến trúc, mã nguồn v1.0 | PR #60, các commit `ff78a63` (architecture documentation), `5c1a44a` (source code). |
+| Cải tiến UI và gợi ý chỉ định v1.1 | Commit `d6238af` trong [repo triển khai ThamThuoc](https://github.com/kanzz236/thamthuoc-deploy/commit/d6238af); đối chiếu file frontend và dịch vụ gợi ý trong phần 1.2. Đây không phải SHA của PR bài nộp. |
+| Bộ test, tài liệu và minh chứng bổ sung | PR #60, commit `c07acb609d3ecabd76eee93ce815b9c2ddd43134`; đối chiếu thư mục `src/backend/tests/`, `report/evidence/` và `report/`. |
+| Mốc trước đợt bổ sung 29/12 | `78db1fa7c0c40f2af4afb58e336c1d20482880d0` do nhóm cung cấp trước đó. Cần lấy SHA mới sau khi push và cập nhật báo cáo đánh giá cuối kỳ. |
+
 ## 4. Bảo mật, quyền riêng tư và giới hạn
 
 - API key Groq được lấy từ biến môi trường backend; không công khai khóa, token, mật khẩu hoặc file `.env`. Không đưa dữ liệu định danh hoặc hồ sơ sức khỏe cá nhân lên repo công khai.
@@ -126,9 +174,3 @@ Kết quả kiểm thử ngày 16/12/2026:
 
 Nhóm công khai các công cụ AI và phạm vi sử dụng, ghi nhận cả kết quả đạt và hạn chế, không trình bày kết quả AI như dữ liệu đã được xác thực khi chưa có căn cứ. Nhóm rà soát mã nguồn, số liệu, tài liệu và dữ liệu demo trước khi công bố bản nộp cuối kỳ.
 
-## 6. Bổ sung khai báo AI khi chuẩn bị bài kiểm tra 3 (16/12/2026)
-
-- ChatGPT hỗ trợ đối chiếu đề đánh giá cuối kỳ với tài liệu và mã nguồn đã cung cấp, soạn bản dự thảo trả lời 10 câu, tổ chức minh chứng, soạn bổ sung Project Charter/Backlog, ADR hồi cứu, ERD và từ điển dữ liệu v1.1.
-- ChatGPT hỗ trợ viết và chạy script tái lập schema/query plan trên SQLite giả lập; không dùng kết quả đó để khẳng định hiệu năng trên cơ sở dữ liệu production.
-- Bản trả lời trên Teams phải được hai thành viên đọc, kiểm tra các đường dẫn, xác nhận đóng góp cá nhân, điền SHA chính thức và ký xác nhận trước khi nộp. Chỉ bản nộp riêng trên Teams chứa thông tin thành viên theo mẫu đề; không đưa bản đó vào repo công khai.
-- Không coi văn bản AI soạn là minh chứng độc lập cho kết quả thực nghiệm. Số liệu và đường dẫn đối chiếu với log, mã nguồn, tài liệu, phản hồi khảo sát; ghi rõ các nội dung chưa kiểm chứng.
