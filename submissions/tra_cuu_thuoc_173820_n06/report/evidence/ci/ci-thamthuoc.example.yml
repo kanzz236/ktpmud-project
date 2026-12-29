@@ -1,0 +1,45 @@
+# TEMPLATE ONLY: not an enabled workflow.
+# Shared course repo: get maintainer permission before placing in .github/workflows/.
+name: ThamThuoc N06 smoke and build
+on:
+  push:
+    branches: [submit/tra_cuu_thuoc-173820_n06]
+    paths: ['submissions/tra_cuu_thuoc_173820_n06/src/**']
+  pull_request:
+    paths: ['submissions/tra_cuu_thuoc_173820_n06/src/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: submissions/tra_cuu_thuoc_173820_n06/src/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-deploy.txt -r requirements-test.txt
+      - run: python -m pytest tests -v --tb=short --cov=. --cov-config=.coveragerc --cov-report=term-missing --cov-report=xml --junitxml=pytest_junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: thamthuoc-backend-tests
+          path: |
+            submissions/tra_cuu_thuoc_173820_n06/src/backend/coverage.xml
+            submissions/tra_cuu_thuoc_173820_n06/src/backend/pytest_junit.xml
+          if-no-files-found: warn
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: submissions/tra_cuu_thuoc_173820_n06/src/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
